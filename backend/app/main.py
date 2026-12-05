@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app import models
 from app.config import API_PREFIX
 from app.database import Base, engine
-from app.routers import auth, system
+from app.routers import admin, auth, records, system
 
 
 def error_body(code, message, details=None):
@@ -65,3 +65,5 @@ async def unhandled_handler(request: Request, exc: Exception):
 
 app.include_router(system.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(records.router, prefix=API_PREFIX)
+app.include_router(admin.router, prefix=API_PREFIX)

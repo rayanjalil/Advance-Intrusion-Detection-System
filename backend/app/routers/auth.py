@@ -5,7 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.schemas import LoginRequest, RegisterRequest, UserOut, success
+from app.schemas import (
+    ChangePasswordRequest,
+    LoginRequest,
+    RegisterRequest,
+    UserOut,
+    success,
+)
 from app.security import (
     clear_auth_cookie,
     create_access_token,
@@ -63,3 +69,18 @@ def logout(response: Response):
 @router.get("/me")
 def me(current_user: User = Depends(get_current_user)):
     return success(UserOut.model_validate(current_user).model_dump())
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    if payload.current_password == payload.new_password:
+        raise HTTPException(status_code=400, detail="New password must be different")
+    current_user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return success({"message": "Password changed"})
