@@ -10,13 +10,13 @@ Backend to database connection, both ends 127.0.0.1: ![](screenshots/backend_db_
 
 From my Mac (local): ![](screenshots/test10.png)
 
-From the phone (remote, client_ip 192.168.1.42): ![](screenshots/test7.png)
+From the phone (remote, client_ip 192.168.1.42): ![](screenshots/test7.jpeg)
 
 ## Database link
 
 Health with database true, then false after stopping PostgreSQL, then true again: ![](screenshots/test1.png)
 
-Health from the phone, database true: ![](screenshots/test5.png)
+Health from the phone, database true: ![](screenshots/test5.jpeg)
 
 Port 5432 works on 127.0.0.1 and is refused on the LAN IP 192.168.1.8: ![](screenshots/test10.png)
 
@@ -37,3 +37,6 @@ A signed JWT is not encrypted. The header and payload are only base64url encoded
 ## Encryption
 
 The users table stores a bcrypt hash of the password, and the records table stores the phone number as Fernet text starting with gAAAA, while the API returns the decrypted phone number: ![](screenshots/records_admin_password.png)
+## Backend logs
+
+Uvicorn log lines showing the same status codes (200, 201, 400, 401, 403, 404): ![](screenshots/backend_logs.png)

@@ -17,7 +17,7 @@ Test 1 client: ![](screenshots/test2.png)
 
 Test 1 connection shown with lsof: ![](screenshots/test3.png)
 
-Test 2 phone: ![](screenshots/test6.png)
+Test 2 phone: ![](screenshots/test6.jpeg)
 
 Test 2 server: ![](screenshots/test8.png)
 
