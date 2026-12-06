@@ -31,7 +31,7 @@ def run_server():
             client_ip, client_port = client_address[0], client_address[1]
             with client_socket:
                 server_ip, server_port = client_socket.getsockname()[:2]
-                client_socket.settimeout(5)
+                client_socket.settimeout(30)
                 try:
                     message = client_socket.recv(1024).decode("utf-8", errors="replace")
                 except OSError:
