@@ -1,0 +1,15 @@
+[Unit]
+Description=ADVANCE IDS backend (FastAPI on gunicorn)
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+User=VMUSER
+Group=VMUSER
+WorkingDirectory=/opt/aids/backend
+ExecStart=/opt/aids/venv/bin/gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 2 -b 192.168.XX.20:8000 --access-logfile - --error-logfile -
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

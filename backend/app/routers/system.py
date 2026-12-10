@@ -30,6 +30,8 @@ def health():
 @router.get("/whoami")
 def whoami(request: Request):
     client_ip = request.client.host if request.client else "unknown"
+    real_ip = request.headers.get("x-real-ip")
+    forwarded_for = request.headers.get("x-forwarded-for")
     if client_ip in ("127.0.0.1", "::1", SERVER_IP):
         connection_type = "local"
     else:
@@ -37,6 +39,9 @@ def whoami(request: Request):
     return success(
         {
             "client_ip": client_ip,
+            "x_real_ip": real_ip,
+            "x_forwarded_for": forwarded_for,
+            "via_proxy": real_ip is not None,
             "server_ip": SERVER_IP,
             "connection_type": connection_type,
         }
