@@ -40,3 +40,25 @@ The users table stores a bcrypt hash of the password, and the records table stor
 ## Backend logs
 
 Uvicorn log lines showing the same status codes (200, 201, 400, 401, 403, 404): ![](screenshots/backend_logs.png)
+## successfull deployment of project over the two vms
+
+ports on vm1 listening successfully up and listening: ![](screenshots/socket_listening_ports_on_vm2.png)
+
+
+successfull connection of vm on the sockets: ![](screenshots/port_listen_successfully.png)
+
+
+netid showing the Transport layer protocols and the state they are using on the their respective local addresses along with their ports:![](screenshots/socket_listening_ports_on_vm2.png) 
+
+
+the successfull activation of api file i created on vm2 : ![](screenshots/active_running_of_api_file_on_vm2.png)
+
+vm1 connection of the nginx file and its successfull activation of it: ![](screenshots/vm1_connected.png)
+
+vm1 and vm2 succesfully interacting with one another and showing the backend being deployed using vm1 and using the address 192.168.72.10 and successfull login of the user using vm2 under the 192.168.72.20 ip address:  ![](screenshots/vm1_vm2_running_on_ports.png)
+
+
+the below ss shows the successful status of me after repatedly refreshing the site and not losing the data and the website not crashing: ![](screenshots/status_ok_of_me.png)
+
+the below ss shows the database deployed on vm2 and it successfully showing the login and information of the user I registered after deploying my project on the vms and verifying the sustainibility of my project: ![](screenshots/database_of_vm2_succesfully_showing_entry.png)
+
