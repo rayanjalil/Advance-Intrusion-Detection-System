@@ -4,55 +4,68 @@ Lab network `192.168.72.0/24` (XX = 72). All terminal screenshots show the hostn
 
 ## Addressing
 
-| Hostname | Lab IP / mask | Gateway | MAC | Role |
+| Hostname | Lab IP / mask | Gateway | MAC (enp0s8) | Role |
 |---|---|---|---|---|
-| BSCS25072-web | 192.168.72.10/24 | none (on-link) | VM1_MAC | VM1: Nginx + frontend |
-| BSCS25072-api | 192.168.72.20/24 | none (on-link) | VM2_MAC | VM2: backend + PostgreSQL |
+| BSCS25072-web | 192.168.72.10/24 | none (on-link) | 08:00:27:d4:4c:ea | VM1: Nginx + frontend |
+| BSCS25072-api | 192.168.72.20/24 | none (on-link) | 08:00:27:6a:6a:c1 | VM2: backend + PostgreSQL |
 
-VM1 `ip addr`, `ip link`, `ip route`, `ip neigh`: ![](screenshots/phase2_vm1_ip.png)
+On both VMs the lab network is an on-link route (`192.168.72.0/24 dev enp0s8 proto kernel scope link`). The only default route is through the NAT adapter (`default via 10.0.2.2 dev enp0s3`), which is used for apt installs only.
 
-VM2 `ip addr`, `ip link`, `ip route`, `ip neigh`: ![](screenshots/phase2_vm2_ip.png)
+VM1 `ping`, `ip addr`, `ip link`, `ip route`, `ip neigh`: ![](screenshots/vm-ip.png)
+
+VM2 `ping`, `ip addr`, `ip link`, `ip route`, `ip neigh`: ![](screenshots/vm2-ip.png)
 
 ## Connectivity
 
-Ping VM1 → VM2 and VM2 → VM1: ![](screenshots/phase2_ping.png)
+Ping VM1 → VM2: ![](screenshots/vm1-ping-to-vm2.png)
+
+Ping VM2 → VM1: ![](screenshots/vm2-ping-to-vm1.png)
 
 ## Name resolution
 
-`/etc/hosts` on VM1 and `ping api.lab.local`: ![](screenshots/phase2_vm1_hosts.png)
+`/etc/hosts` on VM1 maps `api.lab.local` to 192.168.72.20, then `ping api.lab.local` and `curl http://api.lab.local:8000/api/v1/health`: ![](screenshots/vm1-hosts.png)
 
 ## Services
 
-VM2 `sudo ss -tulnp`: gunicorn on 192.168.72.20:8000, PostgreSQL on 127.0.0.1:5432: ![](screenshots/phase2_vm2_ss.png)
+VM2 `sudo ss -tulnp`: gunicorn on 192.168.72.20:8000, PostgreSQL on 127.0.0.1:5432: ![](screenshots/-tulnp_vm2.png)
 
-VM1 `sudo ss -tulnp`: Nginx on port 80: ![](screenshots/phase2_vm1_ss.png)
+VM1 `sudo ss -tulnp`: Nginx on 0.0.0.0:80: ![](screenshots/-tulnp_vm1.png)
 
-Backend running as a systemd service (gunicorn + uvicorn workers), enabled on boot: ![](screenshots/phase2_vm2_service.png)
+Backend running as a systemd service (gunicorn with uvicorn workers, bound to 192.168.72.20:8000), enabled on boot: ![](screenshots/phase2-vm2-service-gunicorn.png)
 
 Nginx running and enabled on VM1: ![](screenshots/vm1_connected.png)
 
-PostgreSQL cluster online and listening on 127.0.0.1:5432 only, app user login over TCP: ![](screenshots/port_listen_successfully.png)
+PostgreSQL 16 cluster online, listening on 127.0.0.1:5432 only, app user login over TCP: ![](screenshots/port_listen_successfully.png)
 
 ## Integration
 
-Browser on http://192.168.72.10: dashboard loaded through VM1, health shows VM2 hostname and database online: ![](screenshots/vm1_vm2_running_on_ports.png)
+Browser on http://192.168.72.10: dashboard loaded through VM1, health shows VM2's hostname and database online: ![](screenshots/vm1_vm2_running_on_ports.png)
 
 Browser network tab: `/me`, `/health` and `/records` all answered 200 through VM1: ![](screenshots/status_ok.png)
 
-Record form submitted and records list showing it: ![](screenshots/phase2_records.png)
+Record submitted from the form and shown in the records list: ![](screenshots/records.png)
 
 Database on VM2 showing the registered user: ![](screenshots/database_of_vm2_succesfully_showing_entry.png)
 
-`curl http://192.168.72.10/api/v1/health` from the laptop, answered by VM2 with `database: true`: ![](screenshots/phase2_curl_health.png)
+`curl -i http://192.168.72.10/api/v1/health` from the laptop: answered through Nginx (`Server: nginx`) by VM2 (`hostname: BSCS25072-api`, `database: true`): ![](screenshots/curl-health-ok.png)
 
 ## Client IP through the proxy
 
-`curl http://192.168.72.10/api/v1/whoami` from the laptop: `client_ip` = 192.168.72.10 (VM1), `x_real_ip` = 192.168.72.1 (laptop): ![](screenshots/phase2_whoami.png)
+`curl -i http://192.168.72.10/api/v1/whoami` from the laptop: `client_ip` = 192.168.72.10 (VM1, the proxy), `x_real_ip` and `x_forwarded_for` = 192.168.72.1 (the laptop): ![](screenshots/whoami-ph2.png)
 
-Backend log on VM2 showing the request coming from 192.168.72.10: ![](screenshots/phase2_backend_log.png)
+Backend log on VM2: every request, including `GET /api/v1/whoami`, comes from 192.168.72.10: ![](screenshots/backend-log.png)
 
 ## Reboot test
 
-After `sudo reboot` of both VMs, with no manual start, the backend and PostgreSQL on VM2 are running: ![](screenshots/phase2_reboot_vm2.png)
+After `sudo reboot` of both VMs, with no manual start, the backend (gunicorn) and PostgreSQL on VM2 are running and listening again: ![](screenshots/vm2-reboot.png)
 
-Nginx on VM1 is running and the site works again: ![](screenshots/phase2_reboot_vm1.png)
+Nginx on VM1 is running again after the reboot: ![](screenshots/vm1-reboot.png)
+
+## Done when
+
+- [x] Frontend works against the backend on the laptop
+- [x] VMs ping each other and show correct static IPs and hostnames
+- [x] http://192.168.72.10 loads the app; login, form and records list work
+- [x] Health check through VM1 shows VM2 answered with `database: true`
+- [x] Backend and PostgreSQL come back by themselves after a VM reboot
+- [x] All screenshots show the hostname in the prompt
