@@ -10,7 +10,7 @@ Lab network `192.168.72.0/24` (XX = 72). Docker VM `BSCS25072-docker` = 192.168.
 | Name resolution | Names resolve from manually maintained `/etc/hosts` entries on each VM (e.g. `api.lab.local → 192.168.72.20`); there is no DNS server. | Docker's embedded DNS on the user-defined `lab-net` resolves service names (`api`, `db`) to their current container IPs automatically. |
 | Isolation / firewalling | Isolation is enforced at the OS level by UFW on each VM (default deny incoming, explicit allows per port and source). | Isolation comes from network namespaces on the `lab-net` bridge — only the published port (443) is reachable — and published ports bypass UFW, which is why UFW is not used on the Docker VM. |
 | How a port is exposed | A service binds to the VM's IP and port and is reachable on the network only if UFW permits it (Nginx `:443`, gunicorn on VM2 `:8000`). | A port is reachable only if published in `docker-compose.yml` (`"443:443"`), which installs an iptables DNAT rule; unpublished ports (`8000`, `5432`) are reachable only inside `lab-net`. |
-| Start-up time and resources | Each VM boots a full guest OS (kernel, systemd, all services), so it is slower to start and heavier (boot ~__ s, RAM ~__ GB each). | Containers share the host kernel and start in seconds, using far less memory (`docker compose up` ~__ s, per-container RAM ~__ MB from `docker stats`). |
+| Start-up time and resources | Each VM boots a full guest OS (kernel, systemd, all services), so it is slower to start and heavier (boot ~5.3 s via `systemd-analyze`, 4 GB RAM allocated). | Containers share the host kernel and start in about a second, using far less memory (web ~7 MB, api ~133 MB, db ~27 MB from `docker stats`, ~167 MB total). |
 
 ## Containers running
 
@@ -32,11 +32,9 @@ Lab network `192.168.72.0/24` (XX = 72). Docker VM `BSCS25072-docker` = 192.168.
 
 ## TLS and health
 
-`curl -k https://localhost/api/v1/health` on the Docker VM — database reachable through the stack: ![](screenshots/docker-health.png)
+`openssl s_client -connect 192.168.72.30:443` — negotiated **TLS 1.3**, cipher **TLS_AES_256_GCM_SHA384**, self-signed cert (CN/SAN `bscs25072-docker`, 192.168.72.30): ![](screenshots/docker-tls-sclient.png)
 
-`openssl s_client -connect 192.168.72.30:443` — negotiated TLS version and cipher, self-signed cert (CN/SAN `BSCS25072-docker`, 192.168.72.30): ![](screenshots/docker-tls-sclient.png)
-
-`curl --cacert docker/certs/web.crt https://BSCS25072-docker/api/v1/health` (no `-k`, hostname checked) — succeeds once the host maps `BSCS25072-docker` to 192.168.72.30: ![](screenshots/docker-cacert-hostname.png)
+`curl --cacert docker/certs/web.crt https://bscs25072-docker/api/v1/health` (no `-k`, hostname checked) — succeeds, returning `database:true`: ![](screenshots/docker-cacert-hostname.png)
 
 ## Rate limit and auth
 
