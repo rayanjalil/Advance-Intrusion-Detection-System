@@ -1,201 +1,152 @@
 <script setup>
-import { reactive, ref, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import NetworkScene from '../scene/NetworkScene.vue'
-import { story } from '../scene/story'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { auth } from '../stores/auth'
+import { END, journey, world } from '../world/journey'
+import { STORY, ScrollTrigger, goToChapter, gsap } from '../world/scroll'
+import CommandCenter from '../components/CommandCenter.vue'
 
-gsap.registerPlugin(ScrollTrigger)
-gsap.ticker.lagSmoothing(0)
-const router = useRouter()
-const root = ref(null)
-const veil = ref(null)
+const story = ref(null)
+const stage = ref(null)
+
+// Chapter names double as the journey rail on the right edge.
+const chapters = [
+  ['Polar night', 0], ['Approach', 1.4], ['Entry', 2.55], ['Operations centre', 3.4], ['Threat', 4.6], ['Detection', 5.5], ['Defence', 6.62], ['Intelligence', 7.5], ['Command Center', 9]
+]
+// Simulated read-outs for the story. Real figures only appear in the Command Center.
+const sim = reactive({ chapter: 0, attempts: 0, step: 0, score: 0, blocked: false })
+const steps = [
+  ['Traffic captured', 'Every packet passes the inspection ring.'],
+  ['Behaviour analysed', '25 failed logins from one address in 40 seconds.'],
+  ['Threat identified', 'The route is traced to server 10.0.0.20, port 22.'],
+  ['Severity calculated', 'Brute force, scored high.']
+]
 const clamp = (x) => Math.min(1, Math.max(0, x))
 
-// Simulation read-outs. These are DEMONSTRATION values that drive the story only;
-// the real incident data lives in the authenticated Command Center.
-const hud = reactive({ attempts: 0, step: 0, score: 0, blocked: false, intel: 0 })
-const steps = ['Network traffic captured', 'Connection behaviour analysed', 'Suspicious activity identified', 'Threat severity calculated']
-const fields = [
-  ['Source IP', '192.168.1.105'], ['Destination IP', '10.0.0.20'], ['Source port', '51744'], ['Destination port', '22 / ssh'],
-  ['Protocol', 'TCP'], ['Connection frequency', '25 in 40 s'], ['Login attempts', '25 failed'], ['Traffic pattern', 'abnormal']
-]
-const intel = [
-  ['Brute force', 90, 'critical'], ['Malicious IP', 78, 'high'], ['Port scan', 60, 'medium'], ['Suspicious traffic', 44, 'low']
-]
-
-let tops = [], hs = [], chaps = [], ctx
-function measure() {
-  tops = chaps.map((c) => c.getBoundingClientRect().top + window.scrollY)
-  hs = chaps.map((c) => c.offsetHeight)
-}
-function fIndex() {
-  const y = window.scrollY
-  let i = 0
-  for (let k = 0; k < tops.length; k++) if (y >= tops[k] - 1) i = k
-  const span = i === tops.length - 1 ? hs[i] - window.innerHeight : hs[i]
-  return Math.min(tops.length, i + clamp((y - tops[i]) / span))
-}
-function update() {
-  const f = fIndex()
-  story.f = f
-  hud.attempts = Math.round(25 * clamp((f - 3.8) / 0.8))
-  hud.step = f < 5.1 ? 0 : f < 5.35 ? 1 : f < 5.6 ? 2 : f < 5.85 ? 3 : 4
-  hud.score = clamp((f - 5.7) / 0.3)
-  hud.blocked = f >= 6.45
-  hud.intel = clamp((f - 7.1) / 0.5)
+function read() {
+  const f = journey.f
+  sim.chapter = journey.covered ? 8 : Math.min(7, f < 1 ? 0 : f < 2.1 ? 1 : f < 3.1 ? 2 : f < 4 ? 3 : f < 5 ? 4 : f < 6.05 ? 5 : f < 7.02 ? 6 : 7)
+  sim.attempts = Math.round(25 * clamp((f - 4.25) / 0.45))
+  sim.step = f < 5.16 ? 0 : f < 5.34 ? 1 : f < 5.54 ? 2 : f < 5.72 ? 3 : 4
+  sim.score = Math.round(87 * clamp((f - 5.66) / 0.2))
+  sim.blocked = f >= 6.68
 }
 
-function enter() {
-  const tl = gsap.timeline({ onComplete: () => router.push('/dashboard') })
-  tl.to(story, { dive: 1, duration: 1.3, ease: 'power3.in' })
-    .to(veil.value, { opacity: 1, duration: 0.45, ease: 'power2.in' }, '-=0.5')
-}
-function explore() {
-  window.scrollTo({ top: tops[1], behavior: 'smooth' })
-}
-
+let ctx
 onMounted(() => {
-  story.f = 0; story.dive = 0
-  chaps = [...root.value.querySelectorAll('.chap')]
-  ctx = gsap.context(() => {
-    measure()
-    ScrollTrigger.create({ trigger: root.value, start: 'top top', end: 'bottom bottom', onUpdate: update, onRefresh: () => { measure(); update() } })
-    chaps.forEach((c, i) => {
-      const inner = c.querySelector('.chap-in')
-      const items = inner.querySelectorAll('[data-rise]')
-      if (i === 0) {
-        gsap.to(inner, { autoAlpha: 0, y: -80, ease: 'none', scrollTrigger: { trigger: c, start: '35% top', end: '75% top', scrub: true } })
-        return
-      }
-      const last = i === chaps.length - 1
-      const tl = gsap.timeline({ scrollTrigger: { trigger: c, start: 'top 75%', end: last ? 'top top' : 'bottom 35%', scrub: 0.6 } })
-      tl.fromTo(inner, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 })
-      if (items.length) tl.fromTo(items, { y: 50, autoAlpha: 0 }, { y: 0, autoAlpha: 1, stagger: 0.04, duration: 0.2 }, 0)
-      if (!last) tl.to({}, { duration: 0.5 }).to(inner, { autoAlpha: 0, y: -50, duration: 0.2 })
+  window.scrollTo(0, 0)
+  journey.f = 0; journey.velocity = 0; journey.covered = false
+  ctx = gsap.context((self) => {
+    const q = self.selector
+    // One master timeline. Its unit is a chapter; scroll drives it, the 3D camera follows it.
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' }, onUpdate: read,
+      scrollTrigger: { id: STORY, trigger: stage.value, start: 'top top', end: () => '+=' + window.innerHeight * END * 1.75, pin: true, scrub: 1.1, anticipatePin: 1, invalidateOnRefresh: true, onUpdate: (st) => { gsap.to(journey, { velocity: st.getVelocity() / 4200, duration: 0.35, overwrite: 'auto' }) } }
     })
-    gsap.from('.hero-line', { yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: 0.15, delay: 0.2 })
-    gsap.from('.hero-fade', { autoAlpha: 0, y: 20, duration: 1, delay: 0.9, stagger: 0.1 })
-  }, root.value)
-  window.addEventListener('resize', measure)
-  update()
+    const travel = { f: 0 }
+    tl.to(travel, { f: END, duration: END, onUpdate: () => { journey.f = travel.f } }, 0)
+    const show = (name, a, b, c, d) => {
+      const el = q(`[data-ch="${name}"]`)
+      if (b > 0) tl.fromTo(el, { autoAlpha: 0, y: 36 }, { autoAlpha: 1, y: 0, duration: b - a, ease: 'power2.out' }, a)
+      tl.to(el, { autoAlpha: 0, y: -28, duration: d - c, ease: 'power1.in' }, c)
+    }
+    show('hero', 0, 0, 0.42, 0.82)
+    show('approach', 1.08, 1.28, 1.72, 1.94)
+    show('entry', 2.14, 2.3, 2.62, 2.8)
+    show('people', 3.02, 3.2, 3.44, 3.56)
+    show('threat', 4.2, 4.36, 4.8, 4.96)
+    show('detect', 5.08, 5.2, 5.86, 5.98)
+    show('defence', 6.34, 6.46, 6.86, 6.97)
+    show('intel', 7.2, 7.36, 7.84, 7.98)
+    tl.to({}, { duration: 0.001 }, END - 0.001)
+
+    // Stop drawing the 3D scene once the dashboard covers it.
+    ScrollTrigger.create({ trigger: q('.arrival')[0], start: 'top 12%', onToggle: (s) => { journey.covered = s.isActive; read(); journey.sync && journey.sync() }, end: '+=100000' })
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) gsap.from(q('.hero h1 span'), { yPercent: 105, duration: 1.5, ease: 'expo.out', stagger: 0.12, delay: 0.15 })
+  }, story.value)
 })
-onBeforeUnmount(() => { ctx && ctx.revert(); window.removeEventListener('resize', measure); story.dive = 0 })
+onBeforeUnmount(() => { gsap.killTweensOf(window); gsap.killTweensOf(journey); ctx && ctx.revert(); journey.covered = false; journey.f = 0; journey.velocity = 0 })
 </script>
 
 <template>
-  <div ref="root" class="story">
-    <NetworkScene />
+  <div ref="story" class="story">
+    <section ref="stage" class="stage" aria-label="Journey through the ADVANCE / IDS station">
+      <div v-if="!world.ready && !world.failed" class="loading" role="status"><span>Preparing the station</span><i><b :style="{ transform: `scaleX(${world.progress})` }"></b></i></div>
+      <p v-if="world.failed" class="nogl">The 3D scene needs WebGL 2, which this browser or graphics card has not made available. You can still read the story, and the Command Center works normally.</p>
 
-    <section class="chap c-hero" style="height: 165vh">
-      <div class="chap-in hero">
-        <h1 class="hero-title"><span class="mask"><span class="hero-line">YOUR NETWORK.</span></span><span class="mask"><span class="hero-line outline">OUR DEFENCE.</span></span></h1>
-        <p class="hero-sub hero-fade">Advanced Network Intrusion Detection &amp; Threat Intelligence.</p>
-        <div class="actions hero-fade">
-          <button class="btn" @click="explore">Explore the System</button>
-          <button class="btn ghost" @click="enter">Access Security Dashboard</button>
-        </div>
-        <div class="scroll-cue hero-fade"><span></span>Scroll</div>
+      <div class="ch hero" data-ch="hero">
+        <h1><b><span>BEYOND</span></b><b><span>THE FIREWALL.</span></b></h1>
+        <p>Intelligence that protects your digital world.</p>
+        <button class="cue" @click="goToChapter(1.35)"><i></i>Scroll to approach</button>
       </div>
-    </section>
 
-    <section class="chap" style="height: 210vh">
-      <div class="chap-in side-left">
-        <h2 data-rise>Beneath the surface.</h2>
-        <p data-rise>Deep inside the network sits the place that keeps your company running: one building, thousands of connections, all day and all night.</p>
+      <div class="ch low" data-ch="approach">
+        <h2>Someone has to keep watch.</h2>
+        <p>The coldest night on Earth is quiet. The network inside this building is not.</p>
       </div>
-    </section>
 
-    <section class="chap" style="height: 190vh">
-      <div class="chap-in side-right">
-        <h2 data-rise>Step inside.</h2>
-        <p data-rise>Level B1. Behind the glass is the server room, where every request your company makes passes through.</p>
+      <div class="ch low" data-ch="entry">
+        <h2>Come in from the storm.</h2>
+        <p>Every visitor passes the gate. So does every packet.</p>
       </div>
-    </section>
 
-    <section class="chap" style="height: 200vh">
-      <div class="chap-in side-left">
-        <h2 data-rise>Every device is a doorway.</h2>
-        <p data-rise>Racks, switches, the core router and the analysts' workstations all talk to each other. Every connection is a line your intrusion detection system has to understand.</p>
-        <dl class="legend" data-rise>
-          <div><dt class="dot c"></dt><dd>Legitimate traffic</dd></div>
-          <div><dt class="dot g"></dt><dd>Servers &amp; gateway</dd></div>
+      <div class="ch low" data-ch="people">
+        <h2>People, and the system behind them.</h2>
+        <p>Analysts follow connections, addresses and alerts around the clock.</p>
+      </div>
+
+      <div class="ch strip" data-ch="threat">
+        <h2>A threat has entered the network.</h2>
+        <dl class="readout red">
+          <div><dt>SOURCE IP</dt><dd>192.168.1.105</dd></div>
+          <div><dt>ATTACK TYPE</dt><dd>BRUTE FORCE</dd></div>
+          <div><dt>FAILED ATTEMPTS</dt><dd class="count">{{ sim.attempts }}</dd></div>
+          <div><dt>THREAT LEVEL</dt><dd class="hot">HIGH</dd></div>
         </dl>
-        <p class="hint" data-rise>Hover the racks and the router.</p>
+        <small class="simnote">Simulated attack</small>
       </div>
-    </section>
 
-    <section class="chap" style="height: 220vh">
-      <div class="chap-in side-left">
-        <h2 data-rise class="red">Then, out of nowhere.</h2>
-        <div class="readout red" data-rise>
-          <span class="tagline">Simulation · demonstration data</span>
-          <dl>
-            <div><dt>Source IP</dt><dd>192.168.1.105</dd></div>
-            <div><dt>Attack type</dt><dd>Brute force</dd></div>
-            <div><dt>Failed attempts</dt><dd class="big">{{ hud.attempts }}</dd></div>
-            <div><dt>Threat level</dt><dd class="lvl high">High</dd></div>
-          </dl>
-        </div>
-      </div>
-    </section>
-
-    <section class="chap" style="height: 220vh">
-      <div class="chap-in side-left">
-        <h2 data-rise>The engine reads every packet.</h2>
-        <ol class="steps" data-rise>
-          <li v-for="(s, i) in steps" :key="s" :class="{ on: hud.step > i, now: hud.step === i + 1 }">{{ s }}</li>
+      <div class="ch detect" data-ch="detect">
+        <ol>
+          <li v-for="([name, text], i) in steps" :key="name" :class="{ on: sim.step > i, now: sim.step === i + 1 }">
+            <span>0{{ i + 1 }}</span><h3>{{ name }}</h3><p>{{ text }}<template v-if="i === 3 && sim.score"> {{ sim.score }} of 100.</template></p>
+          </li>
         </ol>
-        <div class="readout" data-rise>
-          <span class="tagline">Inspected fields · demonstration data</span>
-          <dl class="grid2">
-            <div v-for="[k, v] in fields" :key="k"><dt>{{ k }}</dt><dd>{{ v }}</dd></div>
-          </dl>
-          <div class="meter"><span>Severity score</span><i><b :style="{ width: hud.score * 94 + '%' }"></b></i><em>{{ (hud.score * 0.94).toFixed(2) }}</em></div>
-        </div>
+        <ul class="key"><li class="tcp">TCP</li><li class="udp">UDP</li><li class="bad">Hostile</li><li class="simnote">Simulated traffic</li></ul>
       </div>
+
+      <div class="ch strip" data-ch="defence">
+        <h2>{{ sim.blocked ? 'The wall holds.' : 'It never reaches the server.' }}</h2>
+        <dl class="readout" :class="sim.blocked ? 'safe' : 'red'">
+          <div><dt>THREAT DETECTED</dt><dd>BRUTE FORCE</dd></div>
+          <div><dt>IP</dt><dd>192.168.1.105</dd></div>
+          <div><dt>ACTION</dt><dd>{{ sim.blocked ? 'CONNECTION BLOCKED' : 'RAISING FIREWALL' }}</dd></div>
+          <div><dt>STATUS</dt><dd :class="sim.blocked ? 'cool' : 'hot'">{{ sim.blocked ? 'NETWORK PROTECTED' : 'UNDER ATTACK' }}</dd></div>
+        </dl>
+        <small class="simnote">Simulated response</small>
+      </div>
+
+      <div class="ch low right" data-ch="intel">
+        <h2>Every attack teaches the next defence.</h2>
+        <p>Severity, reputation, categories and 120 days of history, read together.</p>
+        <small class="simnote">Simulated intelligence data</small>
+      </div>
+
+      <nav class="rail" aria-label="Chapters">
+        <button v-for="([name, f], i) in chapters" :key="name" :class="{ on: sim.chapter === i }" :aria-current="sim.chapter === i ? 'step' : undefined" @click="goToChapter(f)"><span>{{ name }}</span><i></i></button>
+      </nav>
     </section>
 
-    <section class="chap" style="height: 200vh">
-      <div class="chap-in side-right">
-        <h2 data-rise :class="hud.blocked ? 'ok' : 'red'">{{ hud.blocked ? 'Door closed.' : 'Containment in progress.' }}</h2>
-        <div class="readout" :class="hud.blocked ? 'ok' : 'red'" data-rise>
-          <span class="tagline">Simulation · demonstration data</span>
-          <dl>
-            <div><dt>Status</dt><dd>Threat detected</dd></div>
-            <div><dt>IP</dt><dd>192.168.1.105</dd></div>
-            <div><dt>Action</dt><dd>{{ hud.blocked ? 'Connection blocked' : 'Blocking…' }}</dd></div>
-            <div><dt>Result</dt><dd class="lvl" :class="hud.blocked ? 'safe' : 'high'">{{ hud.blocked ? 'Protected' : 'Exposed' }}</dd></div>
-          </dl>
-          <p class="blocklist"><b>Blocked list</b> <span v-if="hud.blocked">192.168.1.105</span><span v-else class="muted">empty</span></p>
-        </div>
-      </div>
+    <section class="arrival" aria-label="Security Command Center">
+      <CommandCenter v-if="auth.user" />
+      <template v-else>
+        <CommandCenter demo>
+          <div class="gate">
+            <p>This is a preview with simulated data. Sign in to see the incidents your team has recorded.</p>
+            <div class="actions"><RouterLink to="/login" class="btn">Secure Access</RouterLink><RouterLink to="/register" class="btn ghost">Create account</RouterLink></div>
+          </div>
+        </CommandCenter>
+      </template>
     </section>
-
-    <section class="chap" style="height: 180vh">
-      <div class="chap-in side-left">
-        <h2 data-rise>Every attack leaves a pattern.</h2>
-        <p data-rise>Incidents are scored, grouped by category and tracked over time, so one blocked address becomes knowledge about the next.</p>
-        <ul class="bars" data-rise>
-          <li v-for="[n, v, l] in intel" :key="n"><span>{{ n }}</span><i><b :class="l" :style="{ width: v * hud.intel + '%' }"></b></i><em>{{ Math.round(v * hud.intel) }}</em></li>
-        </ul>
-        <span class="tagline" data-rise>Demonstration scores · live figures are in the Command Center</span>
-      </div>
-    </section>
-
-    <section class="chap" style="height: 190vh">
-      <div class="chap-in center">
-        <h2 data-rise class="giant">Step into the command center.</h2>
-        <p data-rise>Active incidents, source IPs, severity and category breakdowns, all from your own records.</p>
-        <div class="actions" data-rise>
-          <button class="btn" @click="enter">{{ auth.user ? 'Open Command Center' : 'Sign in to enter' }}</button>
-          <RouterLink v-if="!auth.user" to="/register" class="btn ghost">Create account</RouterLink>
-        </div>
-      </div>
-    </section>
-
-    <div ref="veil" class="veil"></div>
   </div>
 </template>

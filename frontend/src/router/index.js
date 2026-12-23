@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { auth, loadUser } from '../stores/auth'
-import Landing from '../views/Landing.vue'
+const Landing = () => import('../views/Landing.vue')
 import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
 import ChangePassword from '../views/ChangePassword.vue'

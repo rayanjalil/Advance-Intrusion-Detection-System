@@ -33,7 +33,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     const err = payload && payload.error ? payload.error : null
     throw new ApiError(
       response.status,
-      err && err.message ? err.message : 'Request failed',
+      err && err.message ? err.message : response.status >= 502 ? 'The backend is not reachable. Start it on port 8000 and try again' : 'Request failed',
       err ? err.details : null
     )
   }

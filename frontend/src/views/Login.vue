@@ -36,8 +36,8 @@ async function submit() {
 <template>
   <section class="page narrow">
     <div class="panel">
-      <p class="eyebrow">Secure access</p>
-      <h1>Login</h1>
+      <h1>Secure Access</h1>
+      <p class="lede">Log in to open the Command Center.</p>
       <form @submit.prevent="submit">
         <label class="field">
           <span>Email</span>
@@ -48,9 +48,9 @@ async function submit() {
           <input v-model="password" type="password" autocomplete="current-password" required />
         </label>
         <p v-if="error" class="error">{{ error }}</p>
-        <button class="btn block" :disabled="busy">{{ busy ? 'Signing in...' : 'Login' }}</button>
+        <button class="btn block" :disabled="busy">{{ busy ? 'Logging in…' : 'Log in' }}</button>
       </form>
-      <p class="muted center">No account? <RouterLink to="/register">Register</RouterLink></p>
+      <p class="muted center">No account yet? <RouterLink to="/register">Create one</RouterLink></p>
     </div>
   </section>
 </template>

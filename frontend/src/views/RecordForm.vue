@@ -37,8 +37,7 @@ async function submit() {
 <template>
   <section class="page narrow">
     <div class="panel">
-      <p class="eyebrow">{{ editing ? 'Edit incident' : 'New incident' }}</p>
-      <h1>{{ editing ? 'Update record' : 'Report an incident' }}</h1>
+      <h1>{{ editing ? 'Edit incident' : 'Report an incident' }}</h1>
       <form @submit.prevent="submit">
         <label class="field"><span>Title</span><input v-model="form.title" maxlength="200" required /></label>
         <label class="field"><span>Description</span><textarea v-model="form.description" rows="3" maxlength="2000"></textarea></label>
@@ -52,7 +51,7 @@ async function submit() {
         </div>
         <p v-if="error" class="error">{{ error }}</p>
         <div class="actions">
-          <button class="btn" :disabled="busy">{{ busy ? 'Saving...' : editing ? 'Save changes' : 'Submit incident' }}</button>
+          <button class="btn" :disabled="busy">{{ busy ? 'Saving…' : editing ? 'Save changes' : 'Submit incident' }}</button>
           <RouterLink to="/records" class="btn ghost">Cancel</RouterLink>
         </div>
       </form>

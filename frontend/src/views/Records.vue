@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { auth } from '../stores/auth'
 import { api, errorText } from '../api'
+import { when } from '../incidents'
 
 const records = ref([])
 const loading = ref(true)
@@ -20,7 +21,6 @@ const shown = computed(() => {
   return records.value.filter((r) => (!sev.value || r.severity === sev.value) && (!t || [r.title, r.source_ip, r.category, r.description || ''].some((x) => x.toLowerCase().includes(t)))).slice().reverse()
 })
 const label = (c) => c.replace(/_/g, ' ')
-const when = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
 
 async function remove(r) {
   if (!window.confirm(`Delete record "${r.title}"?`)) return
@@ -32,8 +32,8 @@ async function remove(r) {
   <section class="page">
     <div class="head">
       <div>
-        <p class="eyebrow">{{ auth.user.role === 'admin' ? 'All incidents' : 'Your incidents' }}</p>
-        <h1>Records</h1>
+        <h1>Incident records</h1>
+        <p class="lede">{{ auth.user?.role === 'admin' ? 'Every incident reported by any user.' : 'The incidents you have reported.' }}</p>
       </div>
       <RouterLink to="/records/new" class="btn">Report incident</RouterLink>
     </div>
@@ -45,18 +45,18 @@ async function remove(r) {
     <p v-if="error" class="error">{{ error }}</p>
     <div class="tablewrap">
       <table class="table">
-        <thead><tr><th>Incident</th><th>Source IP</th><th>Category</th><th>Severity</th><th>Phone</th><th>Reported</th><th v-if="auth.user.role === 'admin'">User</th><th></th></tr></thead>
+        <thead><tr><th>Incident</th><th>Source IP</th><th>Category</th><th>Severity</th><th>Phone</th><th>Reported</th><th v-if="auth.user?.role === 'admin'">User</th><th></th></tr></thead>
         <tbody>
           <tr v-if="loading"><td colspan="8" class="muted">Loading…</td></tr>
           <tr v-else-if="!shown.length"><td colspan="8" class="muted">No records yet. <RouterLink to="/records/new">Report the first incident</RouterLink>.</td></tr>
           <tr v-for="r in shown" :key="r.id">
             <td><strong>{{ r.title }}</strong><small v-if="r.description">{{ r.description }}</small></td>
-            <td class="mono">{{ r.source_ip }}</td>
+            <td class="num">{{ r.source_ip }}</td>
             <td>{{ label(r.category) }}</td>
             <td><span class="sev" :class="r.severity">{{ r.severity }}</span></td>
-            <td class="mono">{{ r.reporter_phone }}</td>
+            <td class="num">{{ r.reporter_phone }}</td>
             <td class="muted">{{ when(r.created_at) }}</td>
-            <td v-if="auth.user.role === 'admin'" class="mono">#{{ r.user_id }}</td>
+            <td v-if="auth.user?.role === 'admin'" class="num">#{{ r.user_id }}</td>
             <td class="rowact"><RouterLink :to="`/records/${r.id}/edit`">Edit</RouterLink><button class="link danger" @click="remove(r)">Delete</button></td>
           </tr>
         </tbody>

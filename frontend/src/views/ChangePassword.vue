@@ -46,7 +46,6 @@ async function submit() {
 <template>
   <section class="page narrow">
     <div class="panel">
-      <p class="eyebrow">Account</p>
       <h1>Change password</h1>
       <form @submit.prevent="submit">
         <label class="field">
@@ -63,7 +62,7 @@ async function submit() {
         </label>
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="message" class="success">{{ message }}</p>
-        <button class="btn block" :disabled="busy">{{ busy ? 'Saving...' : 'Update password' }}</button>
+        <button class="btn block" :disabled="busy">{{ busy ? 'Saving…' : 'Update password' }}</button>
       </form>
     </div>
   </section>
