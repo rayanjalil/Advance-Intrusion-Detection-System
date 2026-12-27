@@ -43,3 +43,33 @@ Lab network `192.168.72.0/24` (XX = 72). Docker VM `BSCS25072-docker` = 192.168.
 Curl loop of 20 logins against `/api/v1/auth/login` — first few pass, then `429`: ![](screenshots/docker-ratelimit-429.png)
 
 401 and 403 from the application: `/api/v1/auth/me` without a token returns 401, and `/api/v1/admin/users` as a logged-in normal user returns 403: ![](screenshots/docker-auth-401-403.png)
+
+## Nmap output before ufw setup
+the output that was given by the wsl before the setup of firewalls and ufw setup on both of the vms : ![](screenshots/vm-nmap-before.png)
+
+## Nmap output after ufw setup
+the output that was given by the wsl after the setup of firewalls and ufw setup on both of the vms : ![](screenshots/nmap-after.png)
+
+## Cookie status on vm2 
+the cookie status on vm 2 showing true saving all the information of the user visiting our site : ![](screenshots/cookie-status.png)
+
+## Active running of vm1
+active running of vm1 after all the setups of ufw and firewalls and showing the status 200 OK and databse running : ![](screenshots/active-running-vm1.png)
+
+## NON-EXISTENT USER attempt
+attempted a login of a non exixtent user into the website which retured 401 failure : ![](screenshots/non-exixtent-user-401.png)
+
+## Rate limit
+The 20-request POST /api/v1/auth/login loop showing the first 4 400 responses followed by 429 responses :  ![](screenshots/rate-limit-vm.png)
+
+## Tls curl -vk output 
+returning 200 OK from BSCS25072-api, database: true confirming TLSv1.3 and CN=BSCS25072-web : ![](screenshots/tls-vm.png)
+
+## Ufw status vm1 
+sudo ufw status verbose output from VM1 : ![](screenshots/ufw-vm1.png)
+
+## Ufw status vm2
+sudo ufw status verbose output from VM2 : ![](screenshots/ufw-vm2.png)
+
+## Vm2 firewall 
+status active on vm2 and the ports that it is listening on : ![](screenshots/vm2-firewall.png)
